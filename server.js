@@ -39,20 +39,35 @@ const limit = (req, k, n) => { const ip = (req.headers['x-forwarded-for'] || '')
 const reply = (res, code, o) => { const b = JSON.stringify(o); res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(b); };
 const body = (req, max) => new Promise((ok, bad) => { let n = 0; const a = []; req.on('data', c => { n += c.length; if (n > max) { bad(new Error('That is too large to send.')); req.destroy(); } else a.push(c); }); req.on('end', () => { try { const o = JSON.parse(Buffer.concat(a).toString('utf8') || '{}'); ok(o && typeof o === 'object' ? o : {}); } catch (e) { bad(new Error('Unreadable request.')); } }); req.on('error', bad); });
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' }, cache = new Map();
-function serve(req, res, u) {
-  let p = u === '/' ? '/index.html' : u; const f = path.normalize(path.join(PUB, p)); if (!f.startsWith(PUB + path.sep)) return reply(res, 404, { err: 'Not found' });
-  let c = cache.get(f); if (!c) { let b; try { b = fs.readFileSync(f); } catch (e) { return reply(res, 404, { err: 'Not found' }); } c = { b, z: zlib.gzipSync(b), tag: '"' + crypto.createHash('sha1').update(b).digest('base64url').slice(0, 16) + '"', type: MIME[path.extname(f)] || 'application/octet-stream' }; cache.set(f, c); }
-  const h = { 'content-type': c.type, etag: c.tag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', vary: 'accept-encoding' };
-  if (p === '/index.html') h['content-security-policy'] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
-  if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); }
-  if (/gzip/.test(req.headers['accept-encoding'] || '')) { h['content-encoding'] = 'gzip'; res.writeHead(200, h); return res.end(c.z); } res.writeHead(200, h); res.end(c.b);
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8' }, cache = new Map();
+/* every script, style and data file carries this version in its address, so browsers keep them for good and still see an update at once */
+const VER = (() => { const h = crypto.createHash('sha1'); for (const d of ['', 'js', 'data']) for (const f of fs.readdirSync(path.join(PUB, d)).sort()) if (/\.(js|css|json|html)$/.test(f)) h.update(fs.readFileSync(path.join(PUB, d, f))); return h.digest('hex').slice(0, 10); })();
+const PAGE = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8').replace('<html lang="en">', `<html lang="en" data-v="${VER}">`).replace(/(src|href)="((?:js\/|style)[^"]+)"/g, `$1="$2?v=${VER}"`);
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; worker-src 'self' blob:; img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'";
+const esc = q => String(q).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+/* what a chat app shows under a pasted link: an invitation, if the link is one */
+function page(req, q) {
+  const host = /^[\w.:-]{1,120}$/.test(req.headers.host || '') ? req.headers.host : 'localhost', base = (/https/.test(req.headers['x-forwarded-proto'] || '') ? 'https' : 'http') + '://' + host, cut = (k, n) => (q.get(k) || '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const t = /^[A-Za-z]{5}$/.test(q.get('join') || '') && cut('t', 60), d = cut('d', 30), title = t ? `${d || 'Your Dungeon Master'} invites you to ${t}` : 'Hexhearth', text = t ? 'Take a seat, choose a hero and play in your browser. Nothing to install.' : 'Gather the party, roll the dice, keep the story. A Dungeons and Dragons table in your browser.', m = (k, v) => `<meta property="og:${k}" content="${esc(v)}">`;
+  return PAGE.replace(/<!--share-->[\s\S]*<!--\/share-->/, () => m('type', 'website') + m('site_name', 'Hexhearth') + m('title', title) + m('description', text) + m('image', base + '/og.jpg') + m('image:width', '1200') + m('image:height', '630') + '<meta name="twitter:card" content="summary_large_image">');
+}
+function send(req, res, h, b, z) {
+  const ae = req.headers['accept-encoding'] || ''; h.vary = 'accept-encoding';
+  if (z.br && /\bbr\b/.test(ae)) { h['content-encoding'] = 'br'; res.writeHead(200, h); return res.end(z.br); } if (z.gz && /gzip/.test(ae)) { h['content-encoding'] = 'gzip'; res.writeHead(200, h); return res.end(z.gz); } res.writeHead(200, h); res.end(b);
+}
+function load(f) { let c = cache.get(f); if (c) return c; let b; try { b = fs.readFileSync(f); } catch (e) { return null; } const ext = path.extname(f), z = {}; if (/\.(js|css|json|svg|txt|webmanifest)$/.test(ext)) { z.gz = zlib.gzipSync(b); z.br = zlib.brotliCompressSync(b, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: b.length > 5e5 ? 5 : 9 } }); } c = { b, z, tag: '"' + crypto.createHash('sha1').update(b).digest('base64url').slice(0, 16) + '"', type: MIME[ext] || 'application/octet-stream' }; cache.set(f, c); return c; }
+function serve(req, res, u, q) {
+  const safe = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin' };
+  if (u === '/' || u === '/index.html') { const b = Buffer.from(page(req, q)); return send(req, res, Object.assign({ 'content-type': MIME['.html'], 'cache-control': 'no-cache', 'content-security-policy': CSP }, safe), b, { gz: zlib.gzipSync(b) }); }
+  const f = path.normalize(path.join(PUB, u)); if (!f.startsWith(PUB + path.sep)) return reply(res, 404, { err: 'Not found' }); const c = load(f); if (!c) return reply(res, 404, { err: 'Not found' });
+  const h = Object.assign({ 'content-type': c.type, etag: c.tag, 'cache-control': q.get('v') === VER || /\.woff2$/.test(f) ? 'public, max-age=31536000, immutable' : /\.(png|jpg|svg)$/.test(f) ? 'public, max-age=86400' : 'no-cache' }, safe);
+  if (req.headers['if-none-match'] === c.tag) { res.writeHead(304, h); return res.end(); } send(req, res, h, c.b, c.z);
 }
 
 const server = http.createServer(async (req, res) => {
   const u = decodeURIComponentSafe(req.url.split('?')[0]);
   try {
-    if (req.method === 'GET') { if (u === '/api/health') return reply(res, 200, { ok: 1, app: 'hexhearth' }); return serve(req, res, u); }
+    if (req.method === 'GET') { if (u === '/api/health') return reply(res, 200, { ok: 1, app: 'hexhearth' }); return serve(req, res, u, new URLSearchParams(req.url.split('?')[1] || '')); }
     if (req.method !== 'POST') return reply(res, 405, { err: 'Method not allowed' });
     const b = await body(req, u === '/api/restore' ? 12e6 : 1.4e6);
     if (u === '/api/create') {
@@ -67,8 +82,9 @@ const server = http.createServer(async (req, res) => {
       const c = okCode(code) ? code : newCode(), k = typeof b.key === 'string' && b.key.length > 15 ? b.key.slice(0, 60) : key(); s.code = c; s.dm.key = k; if (!okCode(code)) { s.seats = []; Object.values(s.chars).forEach(q => q.owner = null); }
       const r = { s, conns: new Set(), used: Date.now() }; rooms.set(c, r); save(c, r); return reply(res, 200, { code: c, key: k, role: 'dm' });
     }
+    if (u === '/api/peek') { if (limit(req, 'p', 90)) return reply(res, 429, { err: 'Slow down for a moment.' }); const r = room(code); if (!r) return reply(res, 200, { asleep: 1 }); const on = online(r); return reply(res, 200, { name: r.s.name, dm: r.s.dm.name, next: r.s.set.next || 0, locked: !!r.s.set.locked, seats: r.s.seats.map(p => ({ name: p.name, col: p.col, on: !!on[p.id] })) }); }
     if (limit(req, 'a', 900)) return reply(res, 429, { err: 'Slow down for a moment.' });
-    const r = room(code); if (!r) { if (limit(req, 'g', 40)) return reply(res, 429, { err: 'Too many wrong codes. Wait a minute.' }); return reply(res, 404, { err: 'No table with that code.' }); }
+    const r = room(code); if (!r) { if (limit(req, 'g', 60)) return reply(res, 429, { err: 'Too many wrong codes. Wait a minute.' }); return reply(res, 404, { err: 'No open table with that code. Check it, or ask your Dungeon Master to open the table.' }); }
     if (u === '/api/join') { if (limit(req, 'j', 20)) return reply(res, 429, { err: 'Too many attempts. Wait a minute.' }); const k = key(), o = E.sit(r.s, b.name, 'u' + crypto.randomBytes(5).toString('hex'), k); if (o.err) return reply(res, 403, { err: o.err }); r.dirty = true; push(r); return reply(res, 200, { code, key: k, role: 'player' }); }
     const who = auth(r, b.key); if (!who) return reply(res, 403, { err: 'Your seat at this table has been cleared. Join again.' });
     if (u === '/api/stream') {
