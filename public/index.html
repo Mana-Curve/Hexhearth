@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hexhearth</title>
+<meta name="claude:search" content="Hexhearth is a virtual tabletop for fifth-edition fantasy roleplaying in the browser, similar to Roll20, Owlbear Rodeo or D&D Beyond Maps. A Dungeon Master and a party of up to six explore painted battle maps, build heroes, roll 3D dice, cast spells and fight creatures with automatic rules. It also has full digital character sheets with inventory, spells and level-up, twelve ready-made heroes, twelve landscapes, a map editor and a starter adventure, in deep wine and verdigris colors.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2a1621">
+<meta name="description" content="A browser table for fifth-edition fantasy: one Dungeon Master, up to six players.">
+<link rel="preload" href="fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="home">
+  <header class="top">
+    <a class="mark" href="#top"><img class="full" src="logo.svg" alt="Hexhearth"></a>
+    <nav><a href="#mine">My heroes</a><a href="#heroes">Ready-made</a><a href="#landscapes">Landscapes</a><a href="#table-tools">What it does</a></nav>
+  </header>
+  <section class="poster" id="top">
+    <canvas id="poster" aria-label="Six heroes face a red dragon in a lava-lit cavern"></canvas>
+    <div class="pitch">
+      <h1>Gather the party, roll the dice, keep the story</h1>
+      <p>One Dungeon Master, up to six players, and a shared map that rolls the dice and keeps the rules. Nothing to install.</p>
+      <div id="gate"></div>
+    </div>
+  </section>
+  <section class="band alt" id="mine"><div class="wrap"><h2>My heroes</h2><p class="lead">Your character sheets live here, ready for any table. Roll straight from the sheet, level up between sessions, and bring them along when you sit down.</p><div id="mineRow"></div></div></section>
+  <section class="band" id="heroes"><div class="wrap"><h2>Twelve heroes, ready to play</h2><p class="lead">Pick one and sit down, or build your own from nine species, twelve classes and a portrait you design yourself.</p><div class="heroes" id="heroRow"></div></div></section>
+  <section class="band alt" id="landscapes"><div class="wrap"><h2>Twelve landscapes, already set</h2><p class="lead">Each comes with creatures, scenery, sound and notes for the Dungeon Master. Repaint any of them, generate a new one, or start from bare ground.</p><div class="lands" id="landRow"></div></div></section>
+  <section class="band" id="table-tools"><div class="wrap two">
+    <div><h2>What the table handles</h2><p class="lead">So the people around it can get on with the story.</p></div>
+    <dl class="does">
+      <div><dt>Rules math</dt><dd>Attacks, saves, critical hits, resistances, concentration, death saves and spell slots resolve in one click.</dd></div>
+      <div><dt>Line of sight</dt><dd>Players see only what their heroes can. Walls and closed doors block the view, and explored ground stays on the map.</dd></div>
+      <div><dt>Secrets</dt><dd>Hidden creatures, traps, private rolls and notes never leave the server until the Dungeon Master reveals them.</dd></div>
+      <div><dt>330 creatures, and yours</dt><dd>Full stat blocks and 339 spells, searchable and ready to drop on the map. Make your own creatures from scratch or change any of ours.</dd></div>
+      <div><dt>A first adventure</dt><dd>The Lantern Under Millbrook: four linked scenes, two handouts and notes for one evening of play at level 3.</dd></div>
+      <div><dt>Full character sheets</dt><dd>Actions, spells, inventory and notes, with a guided level-up, 36 subclasses, multiclassing, Wild Shape and 413 items to equip.</dd></div>
+<div><dt>Your own campaign</dt><dd>Upload it as Word, PDF or text. It becomes scenes, handouts and private notes, with creatures waiting out of sight.</dd></div>
+    </dl></div></section>
+  <footer><div class="wrap"><p>This work includes material from the System Reference Document 5.2.1 (“SRD 5.2.1”) by Wizards of the Coast LLC, available at <a href="https://www.dndbeyond.com/srd">dndbeyond.com/srd</a>. The SRD 5.2.1 is licensed under the <a href="https://creativecommons.org/licenses/by/4.0/legalcode">Creative Commons Attribution 4.0 International License</a>. Compatible with fifth edition.</p><p>Icons by Lorc, Delapouite and contributors at <a href="https://game-icons.net">game-icons.net</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Portraits, maps and scenery are drawn by Hexhearth.</p></div></footer>
+</div>
+
+<div id="table" hidden>
+  <header id="bar"></header>
+  <main id="stage"><canvas id="board" tabindex="0" aria-label="Battle map"></canvas>
+    <div id="initbar"></div><div id="rail" role="toolbar" aria-label="Map tools"></div><div id="opts"></div><div id="zoom"></div><div id="dock"></div><div id="pickbar"></div><div id="ask" role="status"></div><div id="pop" hidden></div>
+  </main>
+  <aside id="side"><div id="tabs" role="tablist"></div><div id="panel"></div><div id="say"></div></aside>
+</div>
+<div id="sheet" hidden role="region" aria-label="Character sheet"><div class="shw"><div id="sh-head"></div><div id="sh-abl"></div><div class="sh-cols"><div id="sh-side"></div><div id="sh-skills"></div><div id="sh-main"><div id="sh-top"></div><div id="sh-tabs" role="tablist"></div><div id="sh-body"></div></div></div></div></div>
+<canvas id="dicefx" hidden></canvas><div id="rollcard" class="log" role="status" hidden></div><div id="print"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="veil" hidden><p></p></div>
+<script src="js/rules.js"></script><script src="js/maps.js"></script><script src="js/content.js"></script><script src="js/engine.js"></script>
+<script src="js/icons.js"></script><script src="js/avatar.js"></script><script src="js/paint.js"></script><script src="js/dice.js"></script><script src="js/sound.js"></script><script src="js/board.js"></script>
+<script src="js/app.js"></script><script src="js/panels.js"></script><script src="js/play.js"></script><script src="js/forge.js"></script><script src="js/story.js"></script><script src="js/importer.js"></script><script src="js/builder.js"></script><script src="js/sheet.js"></script><script src="js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[
+{"n":"Acolyte","ab":["INT","WIS","CHA"],"feat":"Magic Initiate (Cleric)","sk":["Insight","Religion"],"tool":"Calligrapher's Supplies","eq":"Choose A or B: (A) Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, 8 GP; or (B) 50 GP"},
+{"n":"Criminal","ab":["DEX","CON","INT"],"feat":"Alert","sk":["Sleight of Hand","Stealth"],"tool":"Thieves' Tools","eq":"Choose A or B: (A) 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, 16 GP; or (B) 50 GP"},
+{"n":"Sage","ab":["CON","INT","WIS"],"feat":"Magic Initiate (Wizard)","sk":["Arcana","History"],"tool":"Calligrapher's Supplies","eq":"Choose A or B: (A) Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP"},
+{"n":"Soldier","ab":["STR","DEX","CON"],"feat":"Savage Attacker","sk":["Athletics","Intimidation"],"tool":"Choose one kind of Gaming Set (see \"Equipment\")","eq":"Choose A or B: (A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, 14 GP; or (B) 50 GP"}
+]

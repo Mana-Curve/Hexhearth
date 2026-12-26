@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: hexhearth
+    runtime: node
+    plan: free
+    buildCommand: "true"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+# To keep tables on the server for good, use a paid plan and add:
+#   disk: { name: saves, mountPath: /var/data, sizeGB: 1 }
+#   envVars: [{ key: DATA_DIR, value: /var/data }]
