@@ -18,7 +18,7 @@ const no = m => { throw new Oops(m); };
 
 function create(code, name, dmName, opt) {
   opt = opt || {};
-  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [], camp: Lore.camp(), hb: Lore.hb(), ink: {}, jot: {} };
+  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [], camp: Lore.camp(), hb: Lore.hb(), ink: {}, jot: {}, tome: Lore.tome(), sign: {} };
   const id = addScene(s, M.preset(opt.preset || 'tavern'), true); s.active = s.dmView = id;
   say(s, { k: 'sys', txt: s.name + ' is open.' });
   return s;
