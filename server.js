@@ -29,7 +29,7 @@ function push(r, ev) {
       if (k === 'chars') { const now = {}, old = c.chars, ids = Object.keys(v.chars); for (const i of ids) now[i] = js(v.chars[i]); c.chars = now; if (old && Object.keys(old).every((q, i) => q === ids[i])) { const ch = ids.filter(i => old[i] !== now[i]); if (ch.length) put('chars+', '{' + ch.map(i => JSON.stringify(i) + ':' + now[i]).join() + '}'); } else put('chars', js(v.chars)); continue; }
       const j = js(v[k]); if (j !== undefined && c.last[k] !== j) { c.last[k] = j; put(k, j); }
     }
-    for (const k in c.last) if (/^(img|w|b|k):/.test(k) && !(k in v)) delete c.last[k];
+    for (const k in c.last) if (/^(img|w|b|k|j):/.test(k) && !(k in v)) delete c.last[k];
     const e = ev && ev.length ? E.filterEv(r.s, c.who, ev, v) : []; if (d.length || e.length) c.res.write('{"d":{' + d.join() + '},"e":' + JSON.stringify(e) + '}\n');
   }
 }

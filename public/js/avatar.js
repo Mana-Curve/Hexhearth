@@ -9,7 +9,7 @@ const Avatar = (() => {
   const pick = (a, i) => a[(i | 0) % a.length];
   function svg(l, sp, noBg) {
     l = l || {}; const s = pick(SK, l.sk), sd = shade(s, -.22), sl = shade(s, .18), h = pick(HC, l.hc), hd = shade(h, -.3), hl = shade(h, .18), e = pick(EY, l.ey), o = l.oc || '#6a4a7a', od = shade(o, -.35), ol = shade(o, .25), bg = l.bg || '#3f8fd2', drg = sp === 'Dragonborn';
-    const small = sp === 'Halfling' || sp === 'Gnome', big = sp === 'Goliath' || sp === 'Orc', dw = sp === 'Dwarf', K = '#20131c', fw = big ? 23 : dw ? 23 : small ? 20 : 20.5, jaw = big || dw ? 18 : 12.5, sh = big ? 45 : dw ? 42 : small ? 31 : 36, top = 24, cy = 46;
+    const small = sp === 'Halfling' || sp === 'Gnome', big = sp === 'Goliath' || sp === 'Orc', dw = sp === 'Dwarf', K = '#20131c', fw = big ? 23 : dw ? 23 : small ? 20 : 20.5, jaw = (big || dw ? 18 : 12.5) - (l.fr ? 1.5 : 0), sh = (big ? 45 : dw ? 42 : small ? 31 : 36) - (l.fr ? 4 : 0), top = 24, cy = 46;
     let b = '', f = '';
     const hw = l.hw | 0, hs = hw === 1 || hw === 4 ? (l.hs === 4 || l.hs === 7 ? l.hs : 0) : l.hs | 0;
     if (!noBg) b += `<rect width="100" height="100" fill="${bg}"/><circle cx="50" cy="44" r="36" fill="${shade(bg, .16)}"/><path d="M0 78Q50 60 100 78V100H0Z" fill="${shade(bg, -.22)}"/>`;
@@ -45,6 +45,7 @@ const Avatar = (() => {
       if (l.mk === 4) b += `<path d="M50 26l3.500 5-3.500 5-3.500-5ZM50 37v3" stroke="#7fe0d2" stroke-width="1.500" fill="none"/>`;
       /* eyes, nose, mouth */
       b += [-1, 1].map(d => l.mk === 5 && d < 0 ? '' : `<path d="M${50 + d * 9 - 5} 47Q${50 + d * 9} 42.500 ${50 + d * 9 + 5} 47Q${50 + d * 9} 50.500 ${50 + d * 9 - 5} 47Z" fill="#fbf7ef"/><circle cx="${50 + d * 9}" cy="46.700" r="2.500" fill="${e}"/><circle cx="${50 + d * 9}" cy="46.700" r="1.200" fill="${K}"/><path d="M${50 + d * 9 - 5.500} 47Q${50 + d * 9} 42 ${50 + d * 9 + 5.500} 47" stroke="${K}" stroke-width="1.700" fill="none" stroke-linecap="round"/>`).join('');
+      if (l.fr) b += [-1, 1].map(d => l.mk === 5 && d < 0 ? '' : `<path d="M${50 + d * 13.6} 45.6l${d * 3} -2.200M${50 + d * 12.4} 44.200l${d * 2.200} -2.600" stroke="${K}" stroke-width="1.300" stroke-linecap="round"/>`).join('');
       const br = l.hs === 0 && l.bd === 0 ? sd : hd; b += `<path d="M${36} ${big ? 41 : 40}Q41 ${big ? 39 : 36.500} 45.500 ${big ? 41.500 : 39.500}M64 ${big ? 41 : 40}Q59 ${big ? 39 : 36.500} 54.500 ${big ? 41.500 : 39.500}" stroke="${br}" stroke-width="${big || dw ? 3.200 : 2.300}" fill="none" stroke-linecap="round"/>`;
       if (l.mk === 5) b += `<path d="M29 36L71 42" stroke="${K}" stroke-width="2"/><path d="M34 41H48V48Q41 55 34 48Z" fill="${K}"/>`; if (l.mk === 3) b += `<path d="M62 36L57.500 57" stroke="${sl}" stroke-width="2" stroke-linecap="round"/>`;
       b += `<path d="M50 46L${dw || sp === 'Gnome' ? 45 : 47} 55Q50 57.500 53 55.500" stroke="${sd}" stroke-width="2" fill="${dw || sp === 'Gnome' ? sd : 'none'}" stroke-linejoin="round" stroke-linecap="round"/>`;

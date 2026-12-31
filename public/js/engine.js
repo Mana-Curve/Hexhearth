@@ -18,7 +18,7 @@ const no = m => { throw new Oops(m); };
 
 function create(code, name, dmName, opt) {
   opt = opt || {};
-  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [], camp: Lore.camp(), hb: Lore.hb(), ink: {} };
+  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [], camp: Lore.camp(), hb: Lore.hb(), ink: {}, jot: {} };
   const id = addScene(s, M.preset(opt.preset || 'tavern'), true); s.active = s.dmView = id;
   say(s, { k: 'sys', txt: s.name + ' is open.' });
   return s;
@@ -89,7 +89,7 @@ function cleanChar(raw, old) {
   if (!raw || typeof raw !== 'object') no('That character could not be read.');
   const cl = R.get('classes', raw.cls) || no('Choose a class.'), sp = R.get('species', raw.species) || no('Choose a species.');
   const list = (a, n, f) => (Array.isArray(a) ? a : []).slice(0, n).map(f).filter(Boolean);
-  const l = raw.look || {}, lk = {}; for (const k of ['sk', 'hs', 'hc', 'bd', 'ey', 'ou', 'hw', 'mk']) lk[k] = int(l[k], 0, 20, 0); for (const k of ['fr', 'li', 'cl']) lk[k] = l[k] ? 1 : 0; lk.bs = Lore.SCENES.includes(l.bs) ? l.bs : ''; lk.oc = COL.test(l.oc) ? l.oc : '#6a4a7a'; lk.bg = COL.test(l.bg) ? l.bg : '#3f8fd2';
+  const l = raw.look || {}, lk = {}; for (const k of ['sk', 'hs', 'hc', 'bd', 'ey', 'ou', 'hw', 'mk', 'it']) lk[k] = int(l[k], 0, 20, 0); for (const k of ['fr', 'li', 'cl']) lk[k] = l[k] ? 1 : 0; lk.bs = Lore.SCENES.includes(l.bs) ? l.bs : ''; lk.oc = COL.test(l.oc) ? l.oc : '#6a4a7a'; lk.bg = COL.test(l.bg) ? l.bg : '#3f8fd2';
   const seenC = new Set([cl.n]); let room = int(raw.lvl, 1, 20, 1) - 1; const mc = list(raw.mc, 3, m => { if (!m || !R.get('classes', m.cls) || seenC.has(m.cls) || room < 1) return null; seenC.add(m.cls); const l = int(m.lvl, 1, room, 1); room -= l; return { cls: m.cls, lvl: l, sub: str(m.sub, 40) }; });
   const csub = list(raw.csub, 6, q => q && R.get('classes', q.c) && str(q.n, 40).trim() && { c: q.c, n: str(q.n, 40).trim(), x: str(q.x, 300), own: 1, fx: [], sp: {}, fe: list(q.fe, 14, f => f && str(f[1], 60) && [int(f[0], 3, 20, 3), str(f[1], 60), str(f[2], 1500)]).sort((a, b) => a[0] - b[0]) });
   const c = {
