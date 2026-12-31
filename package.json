@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "A browser table for fifth-edition fantasy: one Dungeon Master, up to six players.",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "node test/smoke.js" },
+  "scripts": { "start": "node server.js", "test": "node test/smoke.js && node test/full.js" },
   "engines": { "node": ">=18" },
   "private": true
 }

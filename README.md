@@ -43,3 +43,7 @@ After each session, open the table menu and choose **Download save** for a copy 
 This work includes material from the System Reference Document 5.2.1 ("SRD 5.2.1") by Wizards of the Coast LLC, available at https://www.dndbeyond.com/srd. The SRD 5.2.1 is licensed under the Creative Commons Attribution 4.0 International License, available at https://creativecommons.org/licenses/by/4.0/legalcode.
 
 Icons by Lorc, Delapouite and contributors at https://game-icons.net, CC BY 3.0. PDF reading by PDF.js, Apache License 2.0.
+
+## The world, session plans and the journal
+
+`public/js/lore.js` holds the rules for them (shared by the server and the browser, including what a player may see) and `public/js/world.js` draws them. Everything is part of the table's save. Saves made before these parts existed still open. `npm test` runs both test files.

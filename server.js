@@ -29,7 +29,7 @@ function push(r, ev) {
       if (k === 'chars') { const now = {}, old = c.chars, ids = Object.keys(v.chars); for (const i of ids) now[i] = js(v.chars[i]); c.chars = now; if (old && Object.keys(old).every((q, i) => q === ids[i])) { const ch = ids.filter(i => old[i] !== now[i]); if (ch.length) put('chars+', '{' + ch.map(i => JSON.stringify(i) + ':' + now[i]).join() + '}'); } else put('chars', js(v.chars)); continue; }
       const j = js(v[k]); if (j !== undefined && c.last[k] !== j) { c.last[k] = j; put(k, j); }
     }
-    for (const k in c.last) if (k.startsWith('img:') && !(k in v)) delete c.last[k];
+    for (const k in c.last) if (/^(img|w|b):/.test(k) && !(k in v)) delete c.last[k];
     const e = ev && ev.length ? E.filterEv(r.s, c.who, ev, v) : []; if (d.length || e.length) c.res.write('{"d":{' + d.join() + '},"e":' + JSON.stringify(e) + '}\n');
   }
 }
@@ -69,7 +69,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET') { if (u === '/api/health') return reply(res, 200, { ok: 1, app: 'hexhearth' }); return serve(req, res, u, new URLSearchParams(req.url.split('?')[1] || '')); }
     if (req.method !== 'POST') return reply(res, 405, { err: 'Method not allowed' });
-    const b = await body(req, u === '/api/restore' ? 12e6 : 1.4e6);
+    const b = await body(req, u === '/api/restore' ? 2e7 : 1.4e6);
     if (u === '/api/create') {
       if (limit(req, 'c', 12)) return reply(res, 429, { err: 'Too many new tables. Wait a minute and try again.' });
       const c = newCode(), k = key(), s = E.create(c, b.name, b.dm, { key: k, preset: b.preset }); const r = { s, conns: new Set(), used: Date.now() }; rooms.set(c, r); save(c, r); return reply(res, 200, { code: c, key: k, role: 'dm' });
@@ -82,7 +82,7 @@ const server = http.createServer(async (req, res) => {
       const c = okCode(code) ? code : newCode(), k = typeof b.key === 'string' && b.key.length > 15 ? b.key.slice(0, 60) : key(); s.code = c; s.dm.key = k; if (!okCode(code)) { s.seats = []; Object.values(s.chars).forEach(q => q.owner = null); }
       const r = { s, conns: new Set(), used: Date.now() }; rooms.set(c, r); save(c, r); return reply(res, 200, { code: c, key: k, role: 'dm' });
     }
-    if (u === '/api/peek') { if (limit(req, 'p', 90)) return reply(res, 429, { err: 'Slow down for a moment.' }); const r = room(code); if (!r) return reply(res, 200, { asleep: 1 }); const on = online(r); return reply(res, 200, { name: r.s.name, dm: r.s.dm.name, next: r.s.set.next || 0, locked: !!r.s.set.locked, seats: r.s.seats.map(p => ({ name: p.name, col: p.col, on: !!on[p.id] })) }); }
+    if (u === '/api/peek') { if (limit(req, 'p', 90)) return reply(res, 429, { err: 'Slow down for a moment.' }); const r = room(code); if (!r) return reply(res, 200, { asleep: 1 }); const on = online(r); return reply(res, 200, { name: r.s.name, dm: r.s.dm.name, next: r.s.set.next || 0, letter: r.s.set.letter || '', locked: !!r.s.set.locked, seats: r.s.seats.map(p => ({ name: p.name, col: p.col, on: !!on[p.id] })) }); }
     if (limit(req, 'a', 900)) return reply(res, 429, { err: 'Slow down for a moment.' });
     const r = room(code); if (!r) { if (limit(req, 'g', 60)) return reply(res, 429, { err: 'Too many wrong codes. Wait a minute.' }); return reply(res, 404, { err: 'No open table with that code. Check it, or ask your Dungeon Master to open the table.' }); }
     if (u === '/api/join') { if (limit(req, 'j', 20)) return reply(res, 429, { err: 'Too many attempts. Wait a minute.' }); const k = key(), o = E.sit(r.s, b.name, 'u' + crypto.randomBytes(5).toString('hex'), k); if (o.err) return reply(res, 403, { err: o.err }); r.dirty = true; push(r); return reply(res, 200, { code, key: k, role: 'player' }); }

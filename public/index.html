@@ -25,7 +25,7 @@
 <div id="home">
   <header class="top">
     <a class="mark" href="#top"><img class="full" src="logo.svg" alt="Hexhearth"></a>
-    <nav><a href="#mine">My heroes</a><a href="#heroes">Ready-made</a><a href="#landscapes">Landscapes</a><a href="#table-tools">What it does</a></nav>
+    <nav><a href="#toolkit">What it does</a><a href="#mine">My heroes</a><a href="#heroes">Ready-made</a><a href="#landscapes">Landscapes</a></nav>
   </header>
   <section class="poster" id="top">
     <canvas id="poster" aria-label="Six heroes face a red dragon in a lava-lit cavern"></canvas>
@@ -34,7 +34,18 @@
       <p>One Dungeon Master, up to six players, and a shared map that rolls the dice and keeps the rules. Nothing to install.</p>
       <div id="gate"></div>
     </div>
+    <a class="down" href="#toolkit" aria-label="See what it does"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></a>
   </section>
+  <section class="band kit" id="toolkit"><div class="wrap">
+    <div class="kitw"><div id="kitList">
+      <h2>The rest of the campaign lives here too</h2>
+      <button data-a="kit" data-k="plan" class="on"><b>Plan the session</b><span>Write the evening the way you think about it, with your whole world one @ away. The fights wait beside the words, already weighed against your party.</span></button>
+      <button data-a="kit" data-k="letter"><b>Send the invitation</b><span>One link, sent as a sealed letter with your own words inside. Breaking the seal leads straight to a free seat.</span></button>
+      <button data-a="kit" data-k="book"><b>Keep the journal</b><span>Everyone writes in the same book. Turn the pages, tap a name, and remember who they were.</span></button>
+      <button data-a="kit" data-k="world"><b>Build the world</b><span>People, places, factions and legends, joined by the ties between them. Each stays secret until you show it.</span></button>
+      <button data-a="kit" data-k="map"><b>Draw the land</b><span>Draw a new land in one tap or bring your own map, then pin your world to it.</span></button>
+    </div><div id="kitStage" class="demo"></div></div>
+  </div></section>
   <section class="band alt" id="mine"><div class="wrap"><h2>My heroes</h2><p class="lead">Your character sheets live here, ready for any table. Roll straight from the sheet, level up between sessions, and bring them along when you sit down.</p><div id="mineRow"></div></div></section>
   <section class="band" id="heroes"><div class="wrap"><h2>Twelve heroes, ready to play</h2><p class="lead">Pick one and sit down, or build your own from nine species, twelve classes and a portrait you design yourself.</p><div class="heroes" id="heroRow"></div></div></section>
   <section class="band alt" id="landscapes"><div class="wrap"><h2>Twelve landscapes, already set</h2><p class="lead">Each comes with creatures, scenery, sound and notes for the Dungeon Master. Repaint any of them, generate a new one, or start from bare ground.</p><div class="lands" id="landRow"></div></div></section>
@@ -59,13 +70,14 @@
   </main>
   <aside id="side"><div id="tabs" role="tablist"></div><div id="panel"></div><div id="say"></div></aside>
 </div>
+<div id="tome" hidden role="region" aria-label="World and journal"><header id="tm-head"></header><div id="tm-body"></div></div>
 <div id="sheet" hidden role="region" aria-label="Character sheet"><div class="shw"><div id="sh-head"></div><div id="sh-abl"></div><div class="sh-cols"><div id="sh-side"></div><div id="sh-skills"></div><div id="sh-main"><div id="sh-top"></div><div id="sh-tabs" role="tablist"></div><div id="sh-body"></div></div></div></div></div>
 <canvas id="dicefx" hidden></canvas><div id="rollcard" class="log" role="status" hidden></div><div id="print"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="veil" hidden><p></p></div>
-<script src="js/rules.js"></script><script src="js/maps.js"></script><script src="js/content.js"></script><script src="js/engine.js"></script>
+<script src="js/rules.js"></script><script src="js/maps.js"></script><script src="js/content.js"></script><script src="js/lore.js"></script><script src="js/engine.js"></script>
 <script src="js/icons.js"></script><script src="js/avatar.js"></script><script src="js/paint.js"></script><script src="js/dice.js"></script><script src="js/sound.js"></script><script src="js/board.js"></script>
-<script src="js/app.js"></script><script src="js/panels.js"></script><script src="js/moments.js"></script><script src="js/play.js"></script><script src="js/forge.js"></script><script src="js/story.js"></script><script src="js/importer.js"></script><script src="js/builder.js"></script><script src="js/sheet.js"></script><script src="js/home.js"></script>
+<script src="js/app.js"></script><script src="js/panels.js"></script><script src="js/moments.js"></script><script src="js/world.js"></script><script src="js/play.js"></script><script src="js/forge.js"></script><script src="js/story.js"></script><script src="js/importer.js"></script><script src="js/builder.js"></script><script src="js/sheet.js"></script><script src="js/home.js"></script>
 </body>
 </html>
