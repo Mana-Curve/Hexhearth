@@ -15,11 +15,12 @@
 <link rel="manifest" href="site.webmanifest">
 <meta name="claude:search" content="Hexhearth is a virtual tabletop for fifth-edition fantasy roleplaying in the browser, similar to Roll20, Owlbear Rodeo or D&D Beyond Maps. A Dungeon Master and a party of up to six explore painted battle maps, build heroes, roll 3D dice, cast spells and fight creatures with automatic rules. It also has full digital character sheets with inventory, spells and level-up, twelve ready-made heroes, twelve landscapes, a map editor and a starter adventure, in deep wine and verdigris colors.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#2a1621">
+<meta name="theme-color" content="#0b111b">
 <meta name="description" content="A browser table for fifth-edition fantasy: one Dungeon Master, up to six players.">
 <link rel="preload" href="fonts/grenze-gotisch-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style-skin.css">
 </head>
 <body>
 <div id="home">
@@ -28,7 +29,7 @@
     <nav><a href="#toolkit">What it does</a><a href="#mine">My heroes</a><a href="#heroes">Ready-made</a><a href="#landscapes">Landscapes</a></nav>
   </header>
   <section class="poster" id="top">
-    <canvas id="poster" aria-label="Six heroes face a red dragon in a lava-lit cavern"></canvas>
+    <img class="hall" src="art/hall.jpg" alt="A hooded traveller waits at a tavern table while a dragon crosses the moon outside" fetchpriority="high"><canvas id="poster" aria-hidden="true"></canvas>
     <div class="pitch">
       <h1>Gather the party, roll the dice, keep the story</h1>
       <p>One Dungeon Master, up to six players, and a shared map that rolls the dice and keeps the rules. Nothing to install.</p>
@@ -38,12 +39,14 @@
   </section>
   <section class="band kit" id="toolkit"><div class="wrap">
     <div class="kitw"><div id="kitList">
-      <h2>The rest of the campaign lives here too</h2>
-      <button data-a="kit" data-k="plan" class="on"><b>Plan the session</b><span>Write the evening the way you think about it, with your whole world one @ away. The fights wait beside the words, already weighed against your party.</span></button>
-      <button data-a="kit" data-k="letter"><b>Send the invitation</b><span>One link, sent as a sealed letter with your own words inside. Breaking the seal leads straight to a free seat.</span></button>
-      <button data-a="kit" data-k="book"><b>Keep the journal</b><span>Everyone writes in the same book. Turn the pages, tap a name, and remember who they were.</span></button>
-      <button data-a="kit" data-k="world"><b>Build the world</b><span>People, places, factions and legends, joined by the ties between them. Each stays secret until you show it.</span></button>
-      <button data-a="kit" data-k="map"><b>Draw the land</b><span>Draw a new land in one tap or bring your own map, then pin your world to it.</span></button>
+      <h2>Everything the table needs</h2>
+      <button data-a="kit" data-k="seat" class="on"><i class="q1"></i><b>Choose your seat</b><span>Take a ready-made hero or carve your own. Every face is painted from the choices you make.</span></button>
+      <button data-a="kit" data-k="ledger"><i class="q2"></i><b>Keep a ledger</b><span>Three pages of paper that do the arithmetic. Type over any number, write on them by hand, and choose the paper, ink and border.</span></button>
+      <button data-a="kit" data-k="plan"><i class="q3"></i><b>Plan every session</b><span>Write with your world one mention away, then run the fight beside your notes.</span></button>
+      <button data-a="kit" data-k="letter"><i class="q4"></i><b>Send the invitation</b><span>One link, sent as a sealed letter with your own words inside.</span></button>
+      <button data-a="kit" data-k="book"><i class="q5"></i><b>Turn the journal</b><span>Everyone writes in the same leather book, with your world’s pages bound into it.</span></button>
+      <button data-a="kit" data-k="world"><i class="q6"></i><b>Build the world</b><span>People, places, factions and legends, each secret until you show it.</span></button>
+      <button data-a="kit" data-k="map"><i class="q7"></i><b>Draw the land</b><span>A new land in one tap, or your own map, with your world pinned to it.</span></button>
     </div><div id="kitStage" class="demo"></div></div>
   </div></section>
   <section class="band alt" id="mine"><div class="wrap"><h2>My heroes</h2><p class="lead">Your character sheets live here, ready for any table. Roll straight from the sheet, level up between sessions, and bring them along when you sit down.</p><div id="mineRow"></div></div></section>
@@ -71,13 +74,14 @@
   <aside id="side"><div id="tabs" role="tablist"></div><div id="panel"></div><div id="say"></div></aside>
 </div>
 <div id="tome" hidden role="region" aria-label="World and journal"><header id="tm-head"></header><div id="tm-body"></div></div>
-<div id="sheet" hidden role="region" aria-label="Character sheet"><div class="shw"><div id="sh-head"></div><div id="sh-abl"></div><div class="sh-cols"><div id="sh-side"></div><div id="sh-skills"></div><div id="sh-main"><div id="sh-top"></div><div id="sh-tabs" role="tablist"></div><div id="sh-body"></div></div></div></div></div>
+<nav id="pill" hidden aria-label="Campaign"></nav>
+<div id="sheet" hidden role="region" aria-label="Character sheet"><button id="lg-x" class="ib" data-a="shclose" aria-label="Close"><svg class="l" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div id="lg" hidden></div><div class="shw"><div id="sh-head"></div><div id="sh-abl"></div><div class="sh-cols"><div id="sh-side"></div><div id="sh-skills"></div><div id="sh-main"><div id="sh-top"></div><div id="sh-tabs" role="tablist"></div><div id="sh-body"></div></div></div></div></div>
 <canvas id="dicefx" hidden></canvas><div id="rollcard" class="log" role="status" hidden></div><div id="print"></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="veil" hidden><p></p></div>
 <script src="js/rules.js"></script><script src="js/maps.js"></script><script src="js/content.js"></script><script src="js/lore.js"></script><script src="js/engine.js"></script>
-<script src="js/icons.js"></script><script src="js/avatar.js"></script><script src="js/paint.js"></script><script src="js/dice.js"></script><script src="js/sound.js"></script><script src="js/board.js"></script>
-<script src="js/app.js"></script><script src="js/panels.js"></script><script src="js/moments.js"></script><script src="js/world.js"></script><script src="js/play.js"></script><script src="js/forge.js"></script><script src="js/story.js"></script><script src="js/importer.js"></script><script src="js/builder.js"></script><script src="js/sheet.js"></script><script src="js/home.js"></script>
+<script src="js/icons.js"></script><script src="js/avatar.js"></script><script src="js/sculpt.js"></script><script src="js/brush.js"></script><script src="js/paint.js"></script><script src="js/dice.js"></script><script src="js/sound.js"></script><script src="js/board.js"></script>
+<script src="js/app.js"></script><script src="js/portrait.js"></script><script src="js/panels.js"></script><script src="js/moments.js"></script><script src="js/camp.js"></script><script src="js/likeness.js"></script><script src="js/world.js"></script><script src="js/brew.js"></script><script src="js/ledger.js"></script><script src="js/play.js"></script><script src="js/forge.js"></script><script src="js/story.js"></script><script src="js/importer.js"></script><script src="js/builder.js"></script><script src="js/sheet.js"></script><script src="js/home.js"></script>
 </body>
 </html>

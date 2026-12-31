@@ -13,7 +13,12 @@ const sgn = n => (n < 0 ? '−' + -n : '+' + n);
 let D = null;
 const by = {};
 function load(data) { D = data; for (const k of Object.keys(data)) { by[k] = {}; for (const r of data[k]) by[k][r.n] = r; } return D; }
-const get = (k, n) => (by[k] && Object.prototype.hasOwnProperty.call(by[k], n)) ? by[k][n] : null;
+/* a table's own spells, peoples and items sit on top of the book */
+let hbNow = null, hbBy = {}, hbAll = null;
+function use(hb) { if (hb === hbNow) return false; hbNow = hb || null; hbBy = {}; hbAll = null; if (hb) for (const k in hb) { hbBy[k] = {}; for (const r of hb[k]) hbBy[k][r.n] = r; } return true; }
+const data = () => { if (!hbNow || !D) return D; if (!hbAll) { hbAll = Object.assign({}, D); for (const k in hbNow) if (hbNow[k].length && D[k]) hbAll[k] = D[k].concat(hbNow[k].filter(r => !own_(by[k], r.n))); } return hbAll; };
+const own_ = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+const get = (k, n) => own_(hbBy[k], n) && !own_(by[k], n) ? hbBy[k][n] : (by[k] && Object.prototype.hasOwnProperty.call(by[k], n)) ? by[k][n] : null;
 
 /* ---- dice ---- */
 function roll(expr, rng) {
@@ -52,7 +57,7 @@ const clsText = c => { const L = mcl(c); return L.length > 1 ? L.map(m => m[0] +
 /* the ability scores a class asks for before you may mix it with another: every group needs one 13 */
 const NEED = { Barbarian: [[0]], Bard: [[5]], Cleric: [[4]], Druid: [[4]], Fighter: [[0, 1]], Monk: [[1], [4]], Paladin: [[0], [5]], Ranger: [[1], [4]], Rogue: [[1]], Sorcerer: [[5]], Warlock: [[5]], Wizard: [[3]] };
 const lacks = (c, n) => [...new Set([n, ...mcl(c).map(m => m[0])])].filter(k => NEED[k].some(g => !g.some(i => c.ab[i] >= 13))).map(k => k + ' needs ' + NEED[k].map(g => g.map(i => ABN[AB[i]]).join(' or ')).join(' and ') + ' 13');
-const subsOf = (c, cls) => [...((D && D.subclasses) || []).filter(q => q.c === cls), ...((c && c.csub) || []).filter(q => q.c === cls)];
+const subsOf = (c, cls) => [...((data() && data().subclasses) || []).filter(q => q.c === cls), ...((c && c.csub) || []).filter(q => q.c === cls)];
 const subOf = (c, cls, n) => subsOf(c, cls).find(q => q.n === n) || null;
 const subFx = c => { const out = []; for (const [cls, l, n] of mcl(c)) { const q = l >= 3 && subOf(c, cls, n); if (q) for (const f of q.fx || []) if (l >= f.l) out.push(f); } return out; };
 /* spells a subclass keeps ready for free */
@@ -112,7 +117,7 @@ function shaped(c, k, m) {
   return Object.assign({}, k, { m: M, ab, saves, skills: sk, ac: Math.max(m.ac, hide), atk, extra: [], multi: monMulti(m), speed: Math.max(0, (parseInt(m.sp, 10) || 0) - 5 * (c.exh || 0)), init: (m.init || 0) - t, pp: 10 + sk.Perception, pi: 10 + sk.Investigation, pw: 10 + sk.Insight, sz: monSize(m), form: m.n, moves: m.sp });
 }
 function calc(c) {
-  const k = get('classes', c.cls), pb = 2 + Math.floor((c.lvl - 1) / 4), ab = scores(c), m = ab.map(mod), M = {}, ch = charms(c), svB = ch.reduce((a, q) => a + (q.sv || 0), 0), ckB = ch.reduce((a, q) => a + (q.ck || 0), 0); AB.forEach((a, i) => M[a] = m[i]);
+  const k = get('classes', c.cls), ov = c.ov || {}, pb = ov.pb != null ? ov.pb : 2 + Math.floor((c.lvl - 1) / 4), ab = scores(c), m = ab.map(mod), M = {}, ch = charms(c), svB = ch.reduce((a, q) => a + (q.sv || 0), 0), ckB = ch.reduce((a, q) => a + (q.ck || 0), 0); AB.forEach((a, i) => M[a] = m[i]);
   const arm = get('armor', c.armor); let ac;
   if (arm) ac = arm.ac + (arm.t === 'Light' ? M.DEX : arm.t === 'Medium' ? Math.min(2, M.DEX) : 0);
   else ac = 10 + M.DEX + Math.max(0, lvOf(c, 'Barbarian') ? M.CON : 0, lvOf(c, 'Monk') && !c.shield ? M.WIS : 0, draconic(c) ? M.CHA : 0);
@@ -151,6 +156,8 @@ function calc(c) {
   let dark = dvt ? +(/(\d+)/.exec(dvt[1]) || [0, 60])[1] : 0; if (c.lineage === 'Drow') dark = 120;
   const casts = cs.map(([n]) => { const v = M[CASTER[n]]; return { cls: n, mod: v, dc: 8 + pb + v, sa: pb + v - tired }; }), extraInit = fxs.reduce((a, f) => a + (f.initpb ? pb : 0) + (f.init ? Math.max(0, M[f.init]) : 0), 0), fm = formOf(c);
   const out = { casts, hds: hitDice(c), pb, m: M, ac, saves, skills, atk, extra, hp: hpMax(c), speed: speedOf(c), init: M.DEX + extraInit + (hasFeat(c, 'Alert') ? pb : 0) + ckB + (c.iB || 0) - tired, cast, castMod: cm, dc: 8 + pb + cm, sa: pb + cm - tired, tired, multi: multiOf(c), slots: slotsFor(c), pp: 10 + skills.Perception, pi: 10 + skills.Investigation, pw: 10 + skills.Insight, ab, def: defenses(c), carry: ab[0] * 15, load: weight(c), vis: dvt ? dark : 0, dark, hd: k ? k.hd : 8 };
+  /* anything typed over by hand wins; clearing it hands the number back to the rules */
+  for (const k in ov) { const v = ov[k]; if (v == null) continue; const [a, b] = k.split('.'); if (b) { if (a === 'sv' && b in saves) saves[b] = v; if (a === 'sk' && b in skills) skills[b] = v; } else if (['ac', 'hp', 'speed', 'init', 'dc', 'sa', 'pp'].includes(k)) { out[k] = v; if (k === 'dc' || k === 'sa') casts.forEach(q => q[k] = v); } } if (ov.pp == null) out.pp = 10 + skills.Perception; out.pi = 10 + skills.Investigation; out.pw = 10 + skills.Insight;
   return fm ? shaped(c, out, fm) : out;
 }
 /* which class a spell is cast through: the best one that knows it */
@@ -176,5 +183,5 @@ function difficulty(levels, xp) {
   const b = [0, 1, 2].map(i => levels.reduce((a, l) => a + BUDGET[l - 1][i], 0));
   return xp <= b[0] ? 'Low' : xp <= b[1] ? 'Moderate' : xp <= b[2] ? 'High' : 'Beyond high';
 }
-return { mcl, lvOf, clsText, lacks, subsOf, subOf, subFx, grants, featuresOf, pactOf, prepOf, topOf, casters, learnable, hitDice, crNum, formOf, wildMax, wildOk, via, AB, ABN, SKILLS, DTYPES, CHARM, gainsAt, hasFeat, scores, CASTER, XP, POINT, STD, mod, sgn, load, get, roll, d20, critExpr, calc, hpMax, monMulti, slotsFor, spellFx, monSize, difficulty, data: () => D };
+return { mcl, lvOf, clsText, lacks, subsOf, subOf, subFx, grants, featuresOf, pactOf, prepOf, topOf, casters, learnable, hitDice, crNum, formOf, wildMax, wildOk, via, AB, ABN, SKILLS, DTYPES, CHARM, gainsAt, hasFeat, scores, CASTER, XP, POINT, STD, mod, sgn, load, get, roll, d20, critExpr, calc, hpMax, monMulti, slotsFor, spellFx, monSize, difficulty, data, use };
 });

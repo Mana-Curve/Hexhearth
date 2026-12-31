@@ -18,7 +18,7 @@ const no = m => { throw new Oops(m); };
 
 function create(code, name, dmName, opt) {
   opt = opt || {};
-  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [] };
+  const s = { v: 1, code, name: str(name, 60) || 'Untitled table', n: 1, created: Date.now(), dm: { name: str(dmName, 30) || 'Dungeon Master', key: opt.key || '' }, seats: [], chars: {}, scenes: {}, order: [], active: '', dmView: '', imgs: {}, init: { on: false, round: 0, turn: 0, list: [] }, log: [], handouts: [], notes: '', party: '', brew: {}, ask: null, loot: { items: [], gold: 0 }, time: 480, set: { autoDmg: true, doors: true, freeMove: true, level: 3, locked: false }, adv: '', world: Lore.blank(), plans: [], book: [], camp: Lore.camp(), hb: Lore.hb(), ink: {} };
   const id = addScene(s, M.preset(opt.preset || 'tavern'), true); s.active = s.dmView = id;
   say(s, { k: 'sys', txt: s.name + ' is open.' });
   return s;
@@ -89,7 +89,7 @@ function cleanChar(raw, old) {
   if (!raw || typeof raw !== 'object') no('That character could not be read.');
   const cl = R.get('classes', raw.cls) || no('Choose a class.'), sp = R.get('species', raw.species) || no('Choose a species.');
   const list = (a, n, f) => (Array.isArray(a) ? a : []).slice(0, n).map(f).filter(Boolean);
-  const l = raw.look || {}, lk = {}; for (const k of ['sk', 'hs', 'hc', 'bd', 'ey', 'ou', 'hw', 'mk']) lk[k] = int(l[k], 0, 20, 0); lk.oc = COL.test(l.oc) ? l.oc : '#6a4a7a'; lk.bg = COL.test(l.bg) ? l.bg : '#3f8fd2';
+  const l = raw.look || {}, lk = {}; for (const k of ['sk', 'hs', 'hc', 'bd', 'ey', 'ou', 'hw', 'mk']) lk[k] = int(l[k], 0, 20, 0); for (const k of ['fr', 'li', 'cl']) lk[k] = l[k] ? 1 : 0; lk.bs = Lore.SCENES.includes(l.bs) ? l.bs : ''; lk.oc = COL.test(l.oc) ? l.oc : '#6a4a7a'; lk.bg = COL.test(l.bg) ? l.bg : '#3f8fd2';
   const seenC = new Set([cl.n]); let room = int(raw.lvl, 1, 20, 1) - 1; const mc = list(raw.mc, 3, m => { if (!m || !R.get('classes', m.cls) || seenC.has(m.cls) || room < 1) return null; seenC.add(m.cls); const l = int(m.lvl, 1, room, 1); room -= l; return { cls: m.cls, lvl: l, sub: str(m.sub, 40) }; });
   const csub = list(raw.csub, 6, q => q && R.get('classes', q.c) && str(q.n, 40).trim() && { c: q.c, n: str(q.n, 40).trim(), x: str(q.x, 300), own: 1, fx: [], sp: {}, fe: list(q.fe, 14, f => f && str(f[1], 60) && [int(f[0], 3, 20, 3), str(f[1], 60), str(f[2], 1500)]).sort((a, b) => a[0] - b[0]) });
   const c = {
@@ -99,7 +99,7 @@ function cleanChar(raw, old) {
     cust: list(raw.cust, 10, x => x && R.roll(x.d) && { n: str(x.n, 40) || 'Attack', b: int(x.b, -10, 30, 0), d: str(x.d, 30), ty: str(x.ty, 20), r: str(x.r, 20) }),
     items: list(raw.items, 120, cleanItem), gold: int(raw.gold, 0, 9999999, 0),
     acB: int(raw.acB, -10, 20, 0), hpB: int(raw.hpB, -200, 400, 0), wB: int(raw.wB, -5, 10, 0), spB: int(raw.spB, -60, 120, 0), iB: int(raw.iB, -10, 20, 0), look: lk, bio: str(raw.bio, 4000), notes: str(raw.notes, 12000), pre: str(raw.pre, 20),
-    feats: list(raw.feats, 20, x => str(x, 60)), own: list(raw.own, 20, x => x && str(x.n, 60) && { n: str(x.n, 60), x: str(x.x, 1500) }), xp: int(raw.xp, 0, 9999999, 0), langs: str(raw.langs, 300), tools: str(raw.tools, 300), svX: list(raw.svX, 6, x => R.AB.includes(x) && x), res: {}, coin: {}, det: {}
+    feats: list(raw.feats, 20, x => str(x, 60)), own: list(raw.own, 20, x => x && str(x.n, 60) && { n: str(x.n, 60), x: str(x.x, 1500) }), xp: int(raw.xp, 0, 9999999, 0), langs: str(raw.langs, 300), tools: str(raw.tools, 300), svX: list(raw.svX, 6, x => R.AB.includes(x) && x), res: {}, coin: {}, det: {}, ov: Lore.cleanOv(raw.ov, R), sty: Lore.cleanSty(raw.sty)
   };
   for (const t of R.DTYPES) if (raw.res && ['r', 'i', 'v', 'n'].includes(raw.res[t])) c.res[t] = raw.res[t]; for (const k of ['cp', 'sp', 'ep', 'pp']) c.coin[k] = int(raw.coin && raw.coin[k], 0, 9999999, 0); for (const k of DET) { const v = str(raw.det && raw.det[k], 2000); if (v) c.det[k] = v; }
   /* what is worn or wielded is always in the pack too */
@@ -156,7 +156,7 @@ const dist = (a, b) => { const g = (p, n, q, m) => Math.max(0, p > q ? p - (q + 
 
 /* ---------- actions ---------- */
 function apply(s, who, a, rng) {
-  rng = rng || Math.random; const ev = [];
+  rng = rng || Math.random; const ev = []; R.use(s.hb);
   try { run(s, who, a, rng, ev); settle(s); return { ev }; }
   catch (e) { if (e instanceof Oops) return { err: e.message, ev: [] }; throw e; }
 }
@@ -211,7 +211,7 @@ function run(s, who, a, rng, ev) {
     case 'char.pre': { const h = C.hero(a.id, int(a.lvl || s.set.level, 1, 20, 3)) || no('No such hero.'); run(s, who, { type: 'char.save', c: h, place: a.place }, rng, ev); return; }
     case 'char.del': { const c = char(a.id); mark(s); delete s.chars[c.id]; for (const k in s.scenes) s.scenes[k].toks = s.scenes[k].toks.filter(t => t.ch !== c.id); fixInit(s); say(s, { k: 'sys', txt: c.name + ' leaves the party.' }); return; }
     case 'char.claim': { const c = own(s.chars, a.id) ? s.chars[a.id] : no('No such character.'); if (dm) { c.owner = a.seat && s.seats.some(p => p.id === a.seat) ? a.seat : null; } else { if (c.owner && c.owner !== seat.id) no('Someone else is playing ' + c.name + '.'); c.owner = a.release ? null : seat.id; if (c.owner) { placeChar(s, s.scenes[s.active], c); ev.push({ e: 'mychar', to: from, id: c.id }); } } return; }
-    case 'char.up': { const c = char(a.id), p = a.p || {}; if (own(p, 'used')) { const mx = R.slotsFor(c); c.used = mx.map((m, i) => int(p.used[i], 0, m, 0)); } if (own(p, 'track')) { c.track = (Array.isArray(p.track) ? p.track : []).slice(0, 16).map(t => { const o = { n: str(t.n, 40) || 'Uses', m: int(t.m, 1, 200, 1), u: 0, sr: t.sr ? 1 : 0 }; o.u = int(t.u, 0, o.m, 0); if (t.own) o.own = 1; return o; }); } if (own(p, 'insp')) c.insp = !!p.insp; if (own(p, 'conc') && !p.conc) endConc(s, c); if (own(p, 'ds')) c.ds = [int(p.ds[0], 0, 3, 0), int(p.ds[1], 0, 3, 0)]; if (own(p, 'img')) setImg(s, c, 'img', p.img, 90000); if (own(p, 'exh')) { c.exh = int(p.exh, 0, 6, 0); for (const k in s.scenes) s.scenes[k].toks.forEach(t => { if (t.ch === c.id) cond(t, 'Exhaustion', c.exh > 0); }); c.hp = Math.min(c.hp, R.calc(c).hp); if (c.exh === 6) { c.hp = 0; c.ds = [0, 3]; endConc(s, c); cur.toks.forEach(t => t.ch === c.id && cond(t, 'Unconscious', true)); say(s, { k: 'sys', txt: c.name + ' dies of exhaustion.' }); } }
+    case 'char.up': { const c = char(a.id), p = a.p || {}; if (own(p, 'ov')) { const was = R.calc(c).hp; c.ov = Lore.cleanOv(Object.assign({}, c.ov, p.ov), R); const now = R.calc(c).hp; c.hp = Math.min(now, now > was && c.hp > 0 ? c.hp + now - was : c.hp); } if (own(p, 'sty')) c.sty = Lore.cleanSty(Object.assign({}, c.sty, p.sty)); if (own(p, 'used')) { const mx = R.slotsFor(c); c.used = mx.map((m, i) => int(p.used[i], 0, m, 0)); } if (own(p, 'track')) { c.track = (Array.isArray(p.track) ? p.track : []).slice(0, 16).map(t => { const o = { n: str(t.n, 40) || 'Uses', m: int(t.m, 1, 200, 1), u: 0, sr: t.sr ? 1 : 0 }; o.u = int(t.u, 0, o.m, 0); if (t.own) o.own = 1; return o; }); } if (own(p, 'insp')) c.insp = !!p.insp; if (own(p, 'conc') && !p.conc) endConc(s, c); if (own(p, 'ds')) c.ds = [int(p.ds[0], 0, 3, 0), int(p.ds[1], 0, 3, 0)]; if (own(p, 'img')) setImg(s, c, 'img', p.img, 90000); if (own(p, 'exh')) { c.exh = int(p.exh, 0, 6, 0); for (const k in s.scenes) s.scenes[k].toks.forEach(t => { if (t.ch === c.id) cond(t, 'Exhaustion', c.exh > 0); }); c.hp = Math.min(c.hp, R.calc(c).hp); if (c.exh === 6) { c.hp = 0; c.ds = [0, 3]; endConc(s, c); cur.toks.forEach(t => t.ch === c.id && cond(t, 'Unconscious', true)); say(s, { k: 'sys', txt: c.name + ' dies of exhaustion.' }); } }
       /* anything that changes the sheet itself goes through the same checks as a new hero */
       const q = {}; for (const k of ['items', 'gold', 'coin', 'notes', 'bio', 'spells', 'weapons', 'armor', 'shield', 'xp', 'langs', 'tools', 'res', 'det', 'feats', 'own', 'sk', 'ex', 'svX', 'cust', 'align', 'sub', 'mc', 'csub']) if (own(p, k)) q[k] = p[k];
       if (Object.keys(q).length) { if (q.items) { const has = new Set((Array.isArray(q.items) ? q.items : []).filter(i => i && i.q > 0).map(i => i.n)); q.weapons = (q.weapons || c.weapons).filter(n => has.has(n)); if (!has.has(q.armor || c.armor)) q.armor = ''; if (!has.has('Shield')) q.shield = false; } if ((q.items || c.items).filter(i => i && i.a).length > 3) no('You can be attuned to three items at once.'); const n = cleanChar(Object.assign({}, c, q), c); if (q.sub || q.mc || q.csub) autoTrack(n); s.chars[c.id] = n; } return; }
@@ -371,7 +371,7 @@ const coord = (x, y) => (x > 25 ? 'A' : '') + String.fromCharCode(65 + x % 26) +
 function setImg(s, o, k, v, max) { if (!v) { o[k] = ''; dropImgs(s); return; } if (typeof v !== 'string' || v.length > max || !IMG.test(v)) no('That image is too large or is not a PNG, JPEG or WebP.'); if (Object.keys(s.imgs).length >= 90) no('This table has reached its limit of 90 pictures.'); if (Object.values(s.imgs).reduce((n, q) => n + q.length, 0) + v.length > 1.1e7) no('This table has no room for more pictures. Remove one first.'); const id = nid(s, 'i'); s.imgs[id] = v; o[k] = id; dropImgs(s); }
 /* where newcomers step in: open ground a short walk from the party */
 function arrive(s, sc, rng) { const P = sc.toks.filter(t => t.kind === 'pc'), o = P.length ? [P[0].x, P[0].y] : sc.start, shut = M.closed(sc), seen = new Map([[o[1] * sc.w + o[0], 0]]), q = [o], near = []; let far = o; while (q.length) { const [x, y] = q.shift(), d = seen.get(y * sc.w + x); far = [x, y]; if (d >= 6 && d <= 9) near.push([x, y]); for (const [a, b] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) { const u = x + a, v = y + b, i = v * sc.w + u; if (u < 0 || v < 0 || u >= sc.w || v >= sc.h || seen.has(i) || !M.fits(sc, u, v, 1, shut)) continue; seen.set(i, d + 1); q.push([u, v]); } } const open = near.filter(([x, y]) => M.fits(sc, x, y, 2, shut)), L = open.length ? open : near; return L.length ? L[Math.floor((rng ? rng() : Math.random()) * L.length)] : far; }
-function dropImgs(s) { const use = new Set([s.world.map]); s.world.cards.forEach(c => use.add(c.img)); Object.values(s.chars).forEach(c => use.add(c.img)); Object.values(s.scenes).forEach(c => use.add(c.bg)); s.handouts.forEach(h => use.add(h.img)); for (const k of Object.keys(s.imgs)) if (!use.has(k)) delete s.imgs[k]; }
+function dropImgs(s) { const use = new Set([s.world.map, s.camp.img]); s.world.cards.forEach(c => use.add(c.img)); Object.values(s.chars).forEach(c => use.add(c.img)); Object.values(s.scenes).forEach(c => use.add(c.bg)); s.handouts.forEach(h => use.add(h.img)); for (const k of Object.keys(s.imgs)) if (!use.has(k)) delete s.imgs[k]; }
 function go(s, id) { s.active = id; s.dmView = id; const sc = s.scenes[id]; Object.values(s.chars).forEach(c => { if (c.owner || Object.values(s.scenes).some(q => q.toks.some(t => t.ch === c.id))) placeChar(s, sc, c); }); look(s, sc); say(s, { k: 'sys', txt: 'The party arrives: ' + sc.name.replace(/^\d+\.\s*/, '') + '.' }); }
 function join(s, t, rng) { const u = unit(s, t), b = u.c ? u.k.init : u.m ? u.m.init : 0, r = R.roll(R.d20(b), rng); s.init.list.push({ tok: t.id, name: t.name, v: r.total, b }); }
 const sortInit = s => s.init.list.sort((a, b) => b.v - a.v || b.b - a.b);
@@ -431,6 +431,7 @@ function cast(s, sc, a, X) {
 const health = (hp, max) => hp <= 0 ? 0 : hp >= max ? 4 : hp > max / 2 ? 3 : hp > max / 4 ? 2 : 1;
 /* `memo` lets one update share the work that is identical for every player */
 function view(s, who, online, memo) {
+  R.use(s.hb);
   const dm = who.dm, sc = s.scenes[dm ? s.dmView : s.active] || s.scenes[s.order[0]], mm = memo || {}, v = dm ? null : mm.v !== undefined ? mm.v : (mm.v = seenNow(s, sc)), id = dm ? 'dm' : who.seat, out = {}, on = online || {};
   out.table = { code: s.code, name: s.name, dm: { name: s.dm.name, on: !!on.dm }, seats: s.seats.map(p => ({ id: p.id, name: p.name, col: p.col, on: !!on[p.id] })), set: s.set, me: id, active: s.active, adv: s.adv };
   out.chars = s.chars;
@@ -459,7 +460,7 @@ function sit(s, name, id, key) {
 /* rebuild a table from a saved file, trusting nothing in it */
 function revive(raw) {
   if (!raw || raw.v !== 1 || !raw.scenes || !raw.chars || !Array.isArray(raw.order)) return null;
-  const s = create('X', raw.name, raw.dm && raw.dm.name); s.scenes = {}; s.order = []; s.log = [];
+  const s = create('X', raw.name, raw.dm && raw.dm.name); s.hb = Lore.cleanHb(raw.hb, { str, int, own }); R.use(s.hb); s.scenes = {}; s.order = []; s.log = [];
   try {
     s.n = int(raw.n, 1, 1e9, 1) + 1000; if (typeof raw.imgs === 'object' && raw.imgs) for (const k of Object.keys(raw.imgs).slice(0, 90)) if (/^i\w+$/.test(k) && IMG.test(raw.imgs[k]) && raw.imgs[k].length < 1200001) s.imgs[k] = raw.imgs[k];
     s.seats = (Array.isArray(raw.seats) ? raw.seats : []).slice(0, MAXP).map(p => ({ id: str(p.id, 20), name: str(p.name, 30), key: str(p.key, 60), col: COL.test(p.col) ? p.col : '#3f8fd2' })).filter(p => /^\w+$/.test(p.id) && p.id !== 'dm');
