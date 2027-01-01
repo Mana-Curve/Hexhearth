@@ -160,11 +160,14 @@ function apply(s, who, a, rng) {
   try { run(s, who, a, rng, ev); settle(s); return { ev }; }
   catch (e) { if (e instanceof Oops) return { err: e.message, ev: [] }; throw e; }
 }
-const UNDO = new WeakMap();
-function mark(s, more) { const u = UNDO.get(s) || []; u.push(JSON.stringify({ ...more, chars: s.chars, scenes: s.scenes, init: s.init, order: s.order, active: s.active, dmView: s.dmView, loot: s.loot, time: s.time })); if (u.length > 25) u.shift(); UNDO.set(s, u); }
+const UNDO = new WeakMap(), REDO = new WeakMap(); let LAB = '';
+const snap = (s, more, lab) => JSON.stringify({ lab, ...more, chars: s.chars, scenes: s.scenes, init: s.init, order: s.order, active: s.active, dmView: s.dmView, loot: s.loot, time: s.time });
+function mark(s, more) { const u = UNDO.get(s) || []; u.push(snap(s, more, LAB)); if (u.length > 25) u.shift(); UNDO.set(s, u); REDO.delete(s); }
+/* what the arrows at the top would do next, for the Dungeon Master */
+const hist = s => { const f = m => { const l = m.get(s); return l && l.length ? (/^\{"lab":"([\w.]*)"/.exec(l[l.length - 1]) || [])[1] || 'change' : ''; }; return { u: f(UNDO), r: f(REDO) }; };
 
 function run(s, who, a, rng, ev) {
-  if (!a || typeof a !== 'object') no('Nothing to do.');
+  if (!a || typeof a !== 'object') no('Nothing to do.'); LAB = str(a.type, 20);
   const dm = who.dm, seat = dm ? null : s.seats.find(p => p.id === who.seat); if (!dm && !seat) no('You no longer have a seat at this table.');
   const need = () => dm || no('Only the Dungeon Master can do that.');
   const myName = dm ? s.dm.name : seat.name, mine = c => c && (dm || c.owner === seat.id);
@@ -239,6 +242,8 @@ function run(s, who, a, rng, ev) {
 
     /* dungeon master */
     case 'tok.add': { need(); mark(s); const n = int(a.n || 1, 1, 12, 1); for (let i = 0; i < n; i++) addMon(s, cur, a.mon, a.x == null ? cur.w >> 1 : a.x, a.y == null ? cur.h >> 1 : a.y, { hid: !!a.hid, name: a.name, friend: !!a.friend, brew: a.brew }); return; }
+    /* a whole encounter at once: placed a short walk from the heroes, and undone in one step */
+    case 'enc.add': { need(); const L = []; let left = 16; for (const g of (Array.isArray(a.list) ? a.list : []).slice(0, 6)) { if (!g || typeof g !== 'object') continue; const br = own(s.brew, g.brew) ? g.brew : '', c = Math.min(left, int(g.c, 1, 16, 1)); if (!br && !R.get('monsters', g.n)) no('No such creature.'); if (c > 0) L.push([g.n, c, br]); left -= c; } if (!L.length) no('Choose at least one creature.'); mark(s); const o = arrive(s, cur, rng); for (const [n, c, br] of L) for (let i = 0; i < c; i++) addMon(s, cur, n, o[0], o[1], { hid: !!a.hid, brew: br || undefined }); return; }
     case 'tok.char': { need(); mark(s); const c = own(s.chars, a.id) ? s.chars[a.id] : no('No such character.'); placeChar(s, cur, c, a.x, a.y); return; }
     case 'tok.up': { need(); const t = tok(a.tok), p = a.p || {}; mark(s); if (own(p, 'hid')) t.hid = !!p.hid; if (own(p, 'name') && t.kind !== 'pc') { t.name = str(p.name, 40) || t.name; s.init.list.forEach(e => { if (e.tok === t.id) e.name = t.name; }); } if (own(p, 'ac') && t.kind !== 'pc') t.ac = int(p.ac, 1, 40, t.ac); if (own(p, 'max') && t.kind !== 'pc') { t.max = int(p.max, 1, 2000, t.max); t.hp = Math.min(t.hp, t.max); } if (own(p, 'sz')) t.sz = int(p.sz, 1, 4, t.sz); if (own(p, 'col') && COL.test(p.col)) t.col = p.col; if (own(p, 'friend')) t.friend = p.friend ? 1 : 0; if (own(p, 'by')) t.by = s.seats.some(q => q.id === p.by) ? p.by : ''; return; }
     case 'form': return shape(s, cur, a, { dm, need, char, tok, seat, ev, from });
@@ -284,7 +289,8 @@ function run(s, who, a, rng, ev) {
     case 'prop.add': { need(); if (!own(M.PROPS, a.t)) no('Unknown scenery.'); if (cur.props.length >= 400) no('That scene has 400 pieces of scenery, which is the limit.'); mark(s); const n = M.PROPS[a.t][2], p = { id: nid(s, 'p'), t: a.t, x: int(a.x, 0, cur.w - n), y: int(a.y, 0, cur.h - n), r: int(a.r, 0, 3, 0) }; if (a.hid || a.t === 'trap') p.hid = 1; if (a.t === 'door') { const i = p.y * cur.w + p.x; if (M.SOLID.includes(cur.tiles[i])) cur.tiles = cur.tiles.slice(0, i) + (cur.tiles[i] === 'H' ? 'p' : '.') + cur.tiles.slice(i + 1); } cur.props.push(p); look(s, cur); return; }
     case 'prop.up': { need(); const p = cur.props.find(q => q.id === a.id) || no('That is gone.'), q = a.p || {}; mark(s); if (own(q, 'r')) p.r = int(q.r, 0, 3, 0); if (own(q, 'hid')) p.hid = q.hid ? 1 : 0; if (own(q, 'lock')) { p.lock = q.lock ? 1 : 0; if (p.lock) p.open = false; } if (own(q, 'x')) { const n = M.PROPS[p.t][2]; p.x = int(q.x, 0, cur.w - n); p.y = int(q.y, 0, cur.h - n); } look(s, cur); return; }
     case 'prop.del': { need(); mark(s); cur.props = cur.props.filter(p => p.id !== a.id); look(s, cur); return; }
-    case 'undo': { need(); const u = UNDO.get(s); if (!u || !u.length) no('Nothing left to undo.'); const q = JSON.parse(u.pop()), b = q.back; delete q.back; Object.assign(s, q); if (b) Lore.back(s, b); return; }
+    case 'undo': { need(); const u = UNDO.get(s); if (!u || !u.length) no('Nothing left to undo.'); const q = JSON.parse(u.pop()), b = q.back, l = q.lab; delete q.back; delete q.lab; if (b) REDO.delete(s); else { const r = REDO.get(s) || [], more = {}; for (const k of ['handouts', 'notes']) if (own(q, k)) more[k] = s[k]; r.push(snap(s, more, l)); REDO.set(s, r); } Object.assign(s, q); if (b) Lore.back(s, b); return; }
+    case 'redo': { need(); const r = REDO.get(s); if (!r || !r.length) no('Nothing to redo.'); const q = JSON.parse(r.pop()), l = q.lab, u = UNDO.get(s) || [], more = {}; delete q.lab; for (const k of ['handouts', 'notes']) if (own(q, k)) more[k] = s[k]; u.push(snap(s, more, l)); UNDO.set(s, u); Object.assign(s, q); return; }
     case 'handout': { need(); if (a.del) { s.handouts = s.handouts.filter(h => h.id !== a.del); dropImgs(s); return; } let h = a.id && s.handouts.find(q => q.id === a.id); if (!h) { if (s.handouts.length >= 40) no('Forty handouts is the limit.'); h = { id: nid(s, 'h'), title: '', text: '', shown: false, img: '' }; s.handouts.push(h); } if (own(a, 'title')) h.title = str(a.title, 80); if (own(a, 'text')) h.text = str(a.text, 20000); if (own(a, 'img')) setImg(s, h, 'img', a.img, 900000); if (own(a, 'shown')) { h.shown = !!a.shown; if (h.shown) { ev.push({ e: 'handout', id: h.id }); say(s, { k: 'sys', txt: 'New handout: ' + (h.title || 'Untitled') + '.' }); } } return; }
     case 'notes': need(); s.notes = str(a.txt, 60000); return;
     case 'party': s.party = str(a.txt, 12000); return;
@@ -444,7 +450,7 @@ function view(s, who, online, memo) {
   out.init = s.init.on ? { on: true, round: s.init.round, cur: active && (dm || vis.has(active.tok) || sc.id !== s.active) ? active.tok : '', list: s.init.list.filter(e => dm || vis.has(e.tok)).map(e => { const [, t] = findTok(s, e.tok); return { tok: e.tok, name: e.name, v: e.v, ch: t && t.ch, mon: t && t.mon }; }) } : { on: false, list: [] };
   out.log = s.log.filter(e => dm ? e.k !== 'wh' || e.to === 'dm' || e.from === 'dm' : (!e.gm || e.from === id) && (e.k !== 'wh' || e.to === id || e.from === id)).map(e => { if (dm) return e; if (e.lr) { e = Object.assign({}, e); delete e.lr; delete e.was; delete e.half; } return !e.tok || vis.has(e.tok) || !cloaked(s, e.tok) ? e : Object.assign({}, e, { to_: 'something unseen' }); });
   out.hand = s.handouts.filter(h => dm || h.shown); out.party = s.party;
-  if (dm) { out.brew = s.brew || {}; out.scenes = s.order.map(i => ({ id: i, name: s.scenes[i].name, n: s.scenes[i].toks.length, preset: s.scenes[i].preset, w: s.scenes[i].w, h: s.scenes[i].h })); out.notes = s.notes; }
+  if (dm) { out.hist = hist(s); out.brew = s.brew || {}; out.scenes = s.order.map(i => ({ id: i, name: s.scenes[i].name, n: s.scenes[i].toks.length, preset: s.scenes[i].preset, w: s.scenes[i].w, h: s.scenes[i].h })); out.notes = s.notes; }
   const im = new Set([sc.bg, ...Object.values(s.chars).map(c => c.img), ...out.hand.map(h => h.img)]); im.forEach(k => { if (k && s.imgs[k]) out['img:' + k] = s.imgs[k]; });
   Lore.view(s, dm, out, mm);
   return out;
